@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Student Portal - AI V10.7 with Forgot Password</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* --- 1. GLOBAL VARIABLES & RESET --- */
+        :root {
+            --primary-red: #E31837;
+            --ios-blue: #007AFF;
+            --ios-gray: #F2F2F7;
+            --success-green: #34c759;
+            --warning-orange: #ff9f0a;
+            --danger-red: #ff3b30;
+            --text-main: #1d1d1f;
+            --text-secondary: #86868b;
+            --glass-bg: rgba(255, 255, 255, 0.95);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); height: 100vh; overflow: hidden; color: var(--text-main); }
+        
+        /* --- 2. VIEW MANAGER --- */
+        .view-section { display: none; height: 100%; width: 100%; }
+        .view-section.active { display: flex; }
+
+        /* --- 3. LOGIN STYLES --- */
+        #view-login { align-items: center; justify-content: center; overflow-y: auto; }
+        .login-container { width: 900px; height: 600px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(20px); border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); display: flex; overflow: hidden; border: 1px solid rgba(255,255,255,0.6); transition: all 0.3s; }
+        .login-visual { flex: 1; background: linear-gradient(135deg, var(--primary-red), #a00e23); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; padding: 40px; }
+        .login-form-section { flex: 1; padding: 50px; display: flex; flex-direction: column; justify-content: center; }
+        .input-group { position: relative; margin-bottom: 20px; }
+        .input-group i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #aaa; }
+        .login-input { width: 100%; padding: 15px 15px 15px 45px; border: 1px solid #ddd; border-radius: 12px; outline: none; background: #f9f9f9; transition: all 0.3s; font-size: 16px; }
+        .login-input:focus { border-color: var(--primary-red); background: white; box-shadow: 0 0 0 4px rgba(227, 24, 55, 0.1); }
+        .btn-primary { width: 100%; padding: 15px; background: var(--primary-red); color: white; border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: transform 0.2s; margin-top: 10px; }
+        .btn-primary:active { transform: scale(0.98); }
+        .switch-mode { text-align: center; margin-top: 20px; font-size: 0.85rem; color: #666; }
+        .switch-mode a { color: var(--primary-red); text-decoration: none; font-weight: 600; cursor: pointer; }
+        .forgot-link { display: block; text-align: right; font-size: 0.85rem; color: var(--primary-red); margin-top: -10px; margin-bottom: 15px; text-decoration: none; cursor: pointer; font-weight: 500; }
+        .error-msg { color: var(--primary-red); font-size: 0.8rem; margin-bottom: 15px; display: none; background: #ffebee; padding: 10px; border-radius: 8px; }
+        
+        /* --- 4. DASHBOARD STYLES --- */
+        #view-dashboard { padding: 20px; gap: 20px; position: relative; }
+        
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; display: none; backdrop-filter: blur(2px); }
+        .sidebar-overlay.active { display: block; }
+
+        .sidebar { width: 280px; background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 24px; border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1); display: flex; flex-direction: column; padding: 20px; transition: transform 0.3s ease; flex-shrink: 0; z-index: 100; height: 100%; }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 10px; cursor: pointer; }
+        .brand-icon-css { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 24px; width: 24px; }
+        .brand-icon-css span { width: 3px; background-color: var(--primary-red); border-radius: 1px 1px 0 0; }
+        .brand-icon-css span:nth-child(1) { height: 60%; } .brand-icon-css span:nth-child(2) { height: 80%; } .brand-icon-css span:nth-child(3) { height: 100%; } .brand-icon-css span:nth-child(4) { height: 80%; } .brand-icon-css span:nth-child(5) { height: 60%; }
+        .brand span.brand-text { font-weight: 700; font-size: 1.2rem; }
+
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; flex: 1; padding-right: 5px; }
+        .nav-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 12px; cursor: pointer; transition: background 0.2s; color: var(--text-main); font-size: 0.95rem; user-select: none; }
+        .nav-item:hover, .nav-item:active { background: rgba(255, 255, 255, 0.5); }
+        .nav-item.active { background: white; color: var(--primary-red); font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .nav-group { display: flex; align-items: center; gap: 12px; }
+        .submenu { list-style: none; margin-left: 35px; max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.4s ease-in-out, opacity 0.3s ease-in-out; }
+        .submenu.open { max-height: 800px; opacity: 1; }
+        .submenu li { padding: 12px 10px; font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; border-radius: 8px; margin-bottom: 2px; }
+        .submenu li:active { background: rgba(0,0,0,0.05); color: var(--text-main); }
+        .nav-arrow { font-size: 0.7rem; color: var(--text-secondary); transition: transform 0.3s; }
+        .nav-arrow.rotate { transform: rotate(90deg); }
+
+        .main-content { flex: 1; background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 24px; border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .header { padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05); flex-shrink: 0; }
+        .menu-toggle { display: none; font-size: 1.5rem; color: var(--text-main); cursor: pointer; margin-right: 15px; }
+
+        .page-title { display: flex; align-items: center; }
+        .page-title h1 { font-size: 1.6rem; font-weight: 700; margin: 0; color: var(--text-main); }
+        .page-content { padding: 30px; overflow-y: auto; height: 100%; display: none; animation: fadeUp 0.3s ease; -webkit-overflow-scrolling: touch; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .content-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid #eee; }
+        .card-header { background: var(--primary-red); color: white; padding: 15px 25px; font-weight: 600; font-size: 0.9rem; }
+        
+        .table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .portal-table { width: 100%; border-collapse: collapse; background: white; min-width: 500px; }
+        .portal-table th { background: #f8f9fa; color: #333; padding: 12px; text-align: left; font-size: 0.85rem; border-bottom: 2px solid #ddd; white-space: nowrap; }
+        .portal-table td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.85rem; color: #333; }
+        .btn-view { border: 1px solid var(--primary-red); color: var(--primary-red); background: white; padding: 4px 12px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; transition: all 0.2s; }
+        .btn-view:active { background: var(--primary-red); color: white; }
+        
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .attendance-card { background: white; padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; border: 1px solid #eee; transition: transform 0.2s; }
+        .attendance-circle { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.9rem; color: #333; cursor: pointer; transition: box-shadow 0.2s; position: relative; }
+        .note-folder { text-align: center; padding: 25px; background: white; border-radius: 12px; border: 1px solid #eee; cursor: pointer; transition: all 0.2s; }
+        .note-folder:active { background: #f0f0f0; }
+        
+        .club-card { height: 160px; border-radius: 16px; padding: 20px; color: white; display: flex; flex-direction: column; justify-content: flex-end; background-size: cover; background-position: center; position: relative; overflow: hidden; cursor: pointer; transition: transform 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .club-card:active { transform: scale(0.98); }
+        .club-card::before { content:''; position: absolute; inset:0; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.2) 60%, transparent 100%); }
+        .club-content { position: relative; z-index: 1; }
+        .club-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 2px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+
+        .docket-paper { background: white; border: 2px dashed #444; padding: 40px; max-width: 700px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.1); position: relative; }
+        .docket-header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 20px; padding-bottom: 10px; }
+        .docket-info { display: flex; justify-content: space-between; margin-bottom: 20px; line-height: 1.6; font-size: 0.9rem; }
+        .barcode-strip { height: 40px; background: repeating-linear-gradient(90deg, #333 0px, #333 2px, white 2px, white 4px); margin: 20px auto; width: 250px; }
+        .print-btn { position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.5rem; color: #555; cursor: pointer; transition: color 0.2s; }
+        
+        .zakat-info-box { background: #f0fdf4; border: 1px solid #dcfce7; border-radius: 12px; padding: 20px; margin: 20px auto 30px auto; max-width: 600px; text-align: left; font-size: 0.9rem; line-height: 1.6; color: #166534; }
+
+        .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin-bottom: 20px; }
+        .stat-card { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid rgba(0,0,0,0.05); position: relative; overflow: hidden; }
+        .stat-title { font-size: 0.9rem; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .live-badge { background: var(--danger-red); color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; animation: pulse 2s infinite; display: flex; align-items: center; gap: 5px; }
+        .live-badge::before { content: ''; width: 6px; height: 6px; background: white; border-radius: 50%; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+        .mph-img { height: 120px; width: 100%; object-fit: cover; border-radius: 12px; margin-bottom: 10px; }
+        
+        .info-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #f5f5f5; }
+        .info-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .info-val { font-weight: 700; color: #333; }
+        
+        .quick-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+        .qa-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 15px; background: #f9f9f9; border-radius: 15px; cursor: pointer; transition: background 0.2s; text-align: center; }
+        .qa-btn:active { background: #f0f0f0; }
+        .qa-icon { font-size: 1.2rem; color: var(--primary-red); }
+        .qa-text { font-size: 0.75rem; font-weight: 600; color: #555; }
+
+        .calendar-legend { display: flex; gap: 10px; margin-bottom: 15px; font-size: 0.8rem; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+        .year-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .month-card { background: white; border: 1px solid #eee; border-radius: 12px; padding: 15px; }
+        .month-name { font-weight: 700; text-align: center; margin-bottom: 10px; color: var(--primary-red); text-transform: uppercase; font-size: 0.9rem; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 0.75rem; }
+        .day-label { color: #aaa; font-weight: 600; margin-bottom: 5px; }
+        .day-cell { padding: 4px; border-radius: 4px; cursor: default; }
+        .day-cell.active { cursor: pointer; position: relative; }
+        .day-cell.exam { background: var(--danger-red); color: white; }
+        .day-cell.holiday { background: var(--success-green); color: white; }
+        .day-cell.academic { background: var(--ios-blue); color: white; }
+
+        .handbook-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
+        .hb-card { background: white; border-radius: 16px; padding: 30px 20px; text-align: center; cursor: pointer; transition: all 0.3s; border: 1px solid #eee; }
+        .hb-card:active { transform: scale(0.98); }
+        .hb-icon { width: 70px; height: 70px; background: #f9f9f9; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; font-size: 1.8rem; color: var(--primary-red); }
+        .hb-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 5px; }
+        .hb-desc { font-size: 0.85rem; color: #888; }
+        
+        .fab-btn { position: fixed; bottom: 100px; right: 20px; width: 55px; height: 55px; background: var(--primary-red); color: white; border-radius: 50%; border: none; font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 900; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+        .fab-btn:active { transform: scale(0.9); }
+
+        .profile-wrapper { position: relative; }
+        .user-profile-top { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 40px; transition: background 0.2s; cursor: pointer; }
+        .user-profile-top:active { background: rgba(255,255,255,0.6); }
+        .user-info-text { text-align: right; }
+        .user-avatar-circle { width: 38px; height: 38px; background: #f0f0f5; border: 1.5px solid #ddd; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #999; }
+        .dropdown-menu { position: absolute; top: 120%; right: 0; width: 200px; background: white; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: none; flex-direction: column; padding: 8px 0; z-index: 1000; border: 1px solid #eee; }
+        .dropdown-menu.show { display: flex; }
+        .dropdown-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; color: #444; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; cursor: pointer; }
+        .dropdown-item:active { background: #f8f8f8; color: var(--primary-red); }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9999; display: none; align-items: center; justify-content: center; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-box { background: rgba(255, 255, 255, 0.95); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); width: 500px; max-width: 90%; border-radius: 24px; padding: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.6); transform: scale(0.95); opacity: 0; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); max-height: 85vh; overflow-y: auto; }
+        .modal-overlay.active .modal-box { transform: scale(1); opacity: 1; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid rgba(0,0,0,0.1); }
+        .modal-title { font-size: 1.3rem; font-weight: 700; color: #1d1d1f; }
+        .modal-close { background: #E5E5EA; border: none; width: 32px; height: 32px; border-radius: 50%; color: #8E8E93; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .modal-close:hover { background: #D1D1D6; color: #1d1d1f; }
+
+        .ios-input-group { margin-bottom: 18px; }
+        .ios-label { display: block; font-size: 0.85rem; color: #666; margin-bottom: 8px; font-weight: 600; margin-left: 2px; }
+        .ios-input { width: 100%; padding: 14px 16px; background: var(--ios-gray); border: none; border-radius: 12px; font-size: 1rem; color: #333; outline: none; transition: background 0.2s; }
+        .ios-input:focus { background: #fff; box-shadow: 0 0 0 2px var(--ios-blue); }
+        .ios-input[readonly] { opacity: 0.6; cursor: not-allowed; }
+        
+        .ios-btn { width: 100%; padding: 16px; background: var(--ios-blue); color: white; border: none; border-radius: 16px; font-size: 1.05rem; font-weight: 600; cursor: pointer; margin-top: 10px; transition: transform 0.1s; }
+        .ios-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+        #ai-widget-container { position: fixed; bottom: 30px; right: 20px; z-index: 1000; display: none; }
+        .chat-toggle-btn { width: 60px; height: 60px; background: var(--primary-red); border-radius: 50%; border: none; color: white; font-size: 1.6rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(227, 24, 55, 0.4); transition: transform 0.3s; }
+        .chat-window { position: absolute; bottom: 80px; right: 0; width: 340px; height: 500px; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(30px); border-radius: 25px; display: flex; flex-direction: column; transform: scale(0); opacity: 0; transition: all 0.4s; transform-origin: bottom right; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.5); }
+        .chat-window.open { transform: scale(1); opacity: 1; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 0.9rem; }
+        .bot-message { background: #f0f0f5; color: #333; align-self: flex-start; }
+        .user-message { background: var(--primary-red); color: white; align-self: flex-end; }
+        
+        .chat-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 15px 15px; }
+        .chat-chip { font-size: 0.75rem; background: #e0e0e0; padding: 5px 12px; border-radius: 15px; cursor: pointer; border: none; color: #333; transition: all 0.2s; }
+        .chat-chip:active { background: #d0d0d0; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printable-docket, #printable-docket * { visibility: visible; }
+            #printable-docket { position: fixed; left: 0; top: 0; width: 100%; border: 2px solid #000; box-shadow: none; margin: 0; }
+            .print-btn { display: none; }
+            .sidebar, .header, #ai-widget-container, .fab-btn { display: none !important; }
+        }
+
+        @media screen and (max-width: 768px) {
+            .sidebar { position: fixed; left: 0; top: 0; height: 100%; transform: translateX(-110%); width: 280px; box-shadow: 2px 0 20px rgba(0,0,0,0.1); border-radius: 0; border: none; }
+            .sidebar.active { transform: translateX(0); }
+            .menu-toggle { display: block; }
+            .header { padding: 15px 20px; }
+            .page-content { padding: 20px; }
+            .login-container { width: 95%; height: auto; flex-direction: column; overflow: visible; margin: 20px 0; }
+            .login-visual { padding: 30px; height: 180px; flex: none; }
+            .login-visual div { font-size: 3rem !important; }
+            .login-visual h1 { font-size: 1.5rem !important; }
+            .login-form-section { padding: 30px 20px; flex: auto; }
+            .dash-grid { grid-template-columns: 1fr !important; gap: 20px; }
+            .quick-actions { grid-template-columns: repeat(2, 1fr); }
+            .portal-table th, .portal-table td { padding: 10px; font-size: 0.8rem; }
+            .docket-paper { padding: 20px; border-width: 1px; }
+            .docket-info { flex-direction: column; gap: 10px; text-align: left !important; }
+            .docket-info div { text-align: left !important; }
+            .chat-window { width: 300px; right: -10px; height: 450px; }
+            .modal-box { width: 95%; padding: 20px; border-radius: 16px; }
+            .ios-input-group { margin-bottom: 15px; }
+            .ios-input { padding: 12px; }
+            .year-grid { grid-template-columns: 1fr; gap: 15px; }
+            .days-grid { gap: 1px; }
+            .day-cell { height: 32px; line-height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar-overlay" onclick="UI.toggleMobileMenu()"></div>
+
+    <section id="view-login" class="view-section active">
+        <div class="login-container">
+            <div class="login-visual">
+                <div style="font-size: 4rem; margin-bottom: 20px;"><i class="fa-solid fa-graduation-cap"></i></div>
+                <h1 style="font-weight: 800; letter-spacing: 1px;">STUDENT PORTAL</h1>
+            </div>
+            <div class="login-form-section">
+                <div id="login-mode-container">
+                    <h2 style="margin-bottom:10px;">Welcome</h2>
+                    <p style="color:#888; margin-bottom:30px;">Login to access dashboard.</p>
+                    <div class="error-msg" id="login-error"></div>
+                    <form onsubmit="event.preventDefault(); Auth.login();">
+                        <div class="input-group"><i class="fa-regular fa-user"></i><input type="text" id="login-id" class="login-input" placeholder="Student ID" required></div>
+                        <div class="input-group"><i class="fa-solid fa-lock"></i><input type="password" id="login-pass" class="login-input" placeholder="Password" required></div>
+                        <a class="forgot-link" onclick="Auth.switchView('forgot')">Forgot Password?</a>
+                        <button type="submit" class="btn-primary" id="login-btn-text">Login</button>
+                    </form>
+                    <div class="switch-mode">New? <a onclick="Auth.switchView('signup')">Register</a></div>
+                    <button type="button" class="btn-force-reset" onclick="App.hardReset()" style="display:none;">Reset</button>
+                </div>
+                
+                <div id="signup-mode-container" style="display:none;">
+                    <h2 style="margin-bottom:10px;">Register</h2>
+                    <p style="color:#888; margin-bottom:30px;">Create local profile.</p>
+                    <div class="error-msg" id="signup-error"></div>
+                    <form onsubmit="event.preventDefault(); Auth.signup();">
+                        <div class="input-group"><i class="fa-regular fa-id-card"></i><input type="text" id="reg-id" class="login-input" placeholder="New ID" required></div>
+                        <div class="input-group"><i class="fa-regular fa-user"></i><input type="text" id="reg-name" class="login-input" placeholder="Full Name" required></div>
+                        <div class="input-group"><i class="fa-solid fa-lock"></i><input type="password" id="reg-pass" class="login-input" placeholder="Password" required></div>
+                        <button type="submit" class="btn-primary" id="reg-btn-text">Create</button>
+                    </form>
+                    <div class="switch-mode">Exist? <a onclick="Auth.switchView('login')">Login</a></div>
+                </div>
+
+                <div id="forgot-mode-container" style="display:none;">
+                    <h2 style="margin-bottom:10px;">Reset Password</h2>
+                    <p style="color:#888; margin-bottom:30px;">Enter your email to receive a reset link.</p>
+                    <form onsubmit="event.preventDefault(); Auth.resetPassword();">
+                        <div class="input-group">
+                            <i class="fa-regular fa-envelope"></i>
+                            <input type="email" id="forgot-email" class="login-input" placeholder="student@city.edu.my" required>
+                        </div>
+                        <button type="submit" class="btn-primary" id="forgot-btn-text">Send Reset Link</button>
+                    </form>
+                    <div class="switch-mode">Remembered? <a onclick="Auth.switchView('login')">Back to Login</a></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-dashboard" class="view-section">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand" onclick="Nav.switch('Dashboard')">
+                <div class="brand-icon-css"><span></span><span></span><span></span><span></span><span></span></div>
+                <span class="brand-text">STUDENT PORTAL</span>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item active" id="nav-dashboard" onclick="Nav.switch('Dashboard')">
+                    <div class="nav-group"><i class="fa-solid fa-table-columns"></i> Dashboard</div>
+                </div>
+                <div class="nav-item" onclick="window.open('https://www.cityulms.com/Account/CityLogin.aspx', '_blank')"><div class="nav-group"><i class="fa-solid fa-chalkboard-user"></i> LMS - Class Online</div></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-regular fa-folder-open"></i> Registration</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('Subject Registration')">Subject Registration</li></ul></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-solid fa-book-open"></i> Academic</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('Subject Structure')">Subject Structure</li><li onclick="Nav.switch('Class Schedule')">Class Schedule</li><li onclick="Nav.switch('Class Attendance')">Class Attendance</li><li onclick="Nav.switch('Class Note')">Class Note</li><li onclick="Nav.switch('Student Testimonial')">Student Testimonial</li></ul></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-solid fa-file-pen"></i> Exam</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('Exam Schedule')">Exam Schedule</li><li onclick="Nav.switch('Exam Docket')">Exam Docket</li><li onclick="Nav.switch('Exam Result')">Exam Result</li></ul></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-solid fa-rotate-left"></i> Resit Exam</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('Apply Resit')">Apply Resit</li></ul></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-solid fa-users"></i> Club</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('List of Clubs')">List of Clubs</li></ul></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-solid fa-money-bill-wave"></i> Payment</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('Financial Info')">Financial Info</li><li onclick="Nav.switch('Statement Account')">Statement Account</li><li onclick="Nav.switch('Zakat')">Zakat</li></ul></div>
+                <div class="nav-item" onclick="Nav.switch('Letter')"><div class="nav-group"><i class="fa-regular fa-envelope"></i> Letter</div></div>
+                <div class="nav-item-container"><div class="nav-item" onclick="Nav.toggleSub(this)"><div class="nav-group"><i class="fa-solid fa-download"></i> Download</div><i class="fa-solid fa-chevron-right nav-arrow"></i></div><ul class="submenu"><li onclick="Nav.switch('Academic Calendar')">Academic Calendar</li><li onclick="Nav.switch('Student Handbook')">Student Handbook</li><li onclick="Nav.switch('Download Form')">Download Form</li></ul></div>
+                <div class="nav-item" onclick="Nav.switch('STAD')"><div class="nav-group"><i class="fa-solid fa-user-shield"></i> STAD</div></div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <div class="page-title">
+                    <i class="fa-solid fa-bars menu-toggle" onclick="UI.toggleMobileMenu()"></i>
+                    <h1 id="page-header">Dashboard</h1>
+                </div>
+                <div class="profile-wrapper">
+                    <div class="user-profile-top" onclick="UI.toggleProfileMenu()">
+                        <div class="user-info-text"><span class="user-name" id="display-username">USER</span></div>
+                        <div class="user-avatar-circle"><i class="fa-regular fa-user"></i></div>
+                    </div>
+                    <div class="dropdown-menu" id="profile-dropdown">
+                        <div class="dropdown-item" onclick="Nav.switch('Profile')"><i class="fa-regular fa-user"></i> My Profile</div>
+                        <div class="dropdown-item" onclick="Auth.logout()"><i class="fa-solid fa-power-off"></i> Logout</div>
+                    </div>
+                </div>
+            </header>
+
+            <div id="page-dashboard" class="page-content" style="display:block;">
+                <div style="margin-bottom:20px;">
+                    <h2 style="font-weight:700;">Hello, <span id="dash-name">Student</span>! 👋</h2>
+                    <p style="color:#666;">Here's what's happening today.</p>
+                </div>
+                <div class="dash-grid">
+                    <div class="stat-card" style="padding:0; border:none; background:black;">
+                        <img src="https://images.pexels.com/photos/1263426/pexels-photo-1263426.jpeg?auto=compress&cs=tinysrgb&w=800" class="mph-img" style="height:100%; opacity:0.8;">
+                        <div style="position:absolute; top:15px; left:15px; z-index:2;" class="live-badge">🔴 LIVE</div>
+                        <div style="position:absolute; bottom:0; left:0; right:0; padding:15px; background:linear-gradient(to top, black, transparent);">
+                            <h3 style="color:white; margin:0; font-size:1.1rem;">Multi-Purpose Hall</h3>
+                            <p style="color:#ddd; font-size:0.8rem;">Occupancy: <span style="color:#4cd964;">Low (20%)</span></p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Campus Shuttle <i class="fa-solid fa-bus"></i></div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <div class="info-row"><span style="color:#666; font-size:0.9rem;">Damai (Hostel)</span><span class="info-val" style="color:var(--ios-blue);">3 mins</span></div>
+                            <div class="info-row"><span style="color:#666; font-size:0.9rem;">PJ Campus to Cyberjaya Campus</span><span class="info-val" style="color:var(--warning-orange);">12 mins</span></div>
+                        </div>
+                        <button class="btn-view" style="margin-top:10px; width:100%; text-align:center;" onclick="UI.openModal('shuttle-modal')">View Full Schedule</button>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Library <i class="fa-solid fa-book"></i></div>
+                        <div style="text-align:center; margin-top:5px;"><h2 style="font-size:2rem; color:var(--text-main);">72%</h2><p style="color:#666; font-size:0.8rem;">Quite Busy</p></div>
+                        <div style="margin-top:15px; height:6px; background:#f0f0f0; border-radius:3px; overflow:hidden;"><div style="width:72%; height:100%; background:var(--warning-orange);"></div></div>
+                        <p style="font-size:0.75rem; color:#888; margin-top:10px; text-align:center;">Quiet Zone: Full</p>
+                    </div>
+                </div>
+                <div class="dash-grid" style="grid-template-columns: 2fr 1fr;">
+                    <div class="stat-card">
+                        <div class="stat-title">Assignments Due</div>
+                        <div style="display:flex; flex-direction:column; gap:12px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eee; padding-bottom:8px;"><div style="display:flex; align-items:center; gap:10px;"><div style="width:10px; height:10px; border-radius:50%; background:var(--danger-red);"></div><span style="font-weight:600; font-size:0.9rem;">Web Dev Project</span></div><span style="font-size:0.8rem; color:var(--danger-red); background:#ffebee; padding:2px 8px; border-radius:10px;">Tomorrow</span></div>
+                            <div style="display:flex; align-items:center; justify-content:space-between;"><div style="display:flex; align-items:center; gap:10px;"><div style="width:10px; height:10px; border-radius:50%; background:var(--warning-orange);"></div><span style="font-weight:600; font-size:0.9rem;">English Essay</span></div><span style="font-size:0.8rem; color:#666;">Friday</span></div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Finance</div>
+                        <h2 style="margin-bottom:5px;">RM <span id="dash-balance">0.00</span></h2>
+                        <button class="ios-btn" style="padding:10px; font-size:0.9rem; margin-top:auto;" onclick="Finance.openPayModal()">Pay Now</button>
+                    </div>
+                </div>
+                <h3 style="margin-bottom:15px; margin-top:20px;">Quick Actions</h3>
+                <div class="quick-actions">
+                    <div class="qa-btn" onclick="Nav.switch('Exam Docket')"><i class="fa-solid fa-print qa-icon"></i><span class="qa-text">Docket</span></div>
+                    <div class="qa-btn" onclick="Nav.switch('Exam Result')"><i class="fa-solid fa-chart-bar qa-icon"></i><span class="qa-text">Results</span></div>
+                    <div class="qa-btn" onclick="Nav.switch('Class Schedule')"><i class="fa-regular fa-calendar qa-icon"></i><span class="qa-text">Schedule</span></div>
+                    <div class="qa-btn" onclick="Nav.switch('Profile')"><i class="fa-regular fa-id-card qa-icon"></i><span class="qa-text">ID Card</span></div>
+                </div>
+            </div>
+
+            <div id="page-registration" class="page-content"><div class="content-card"><div class="card-header">Subject Registration</div><div class="table-responsive"><table class="portal-table" id="reg-table-body"><thead><tr><th>Code</th><th>Name</th><th>Semester</th><th>Status</th></tr></thead><tbody></tbody></table></div></div></div>
+            <div id="page-structure" class="page-content"><div class="content-card"><div class="card-header">Academic Structure</div><div class="table-responsive"><table class="portal-table"><thead><tr><th>Sem</th><th>Code</th><th>Subject</th><th>Credit</th></tr></thead><tbody id="structure-table-body"></tbody></table></div></div></div>
+            
+            <div id="page-schedule" class="page-content">
+                <div class="content-card">
+                    <div class="card-header">Class Schedule</div>
+                    <div class="table-responsive">
+                    <table class="portal-table">
+                        <thead><tr><th>Time</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th></tr></thead>
+                        <tbody id="schedule-table-body">
+                            <tr><td>08:00 - 10:00</td><td></td><td style="background:#e3f2fd">BIT1023<br><span style="font-size:0.8rem">Comp Arch</span></td><td></td><td></td><td style="background:#fff3e0">MPU1012<br><span style="font-size:0.8rem">Msian Studies</span></td></tr>
+                            <tr><td>10:00 - 12:00</td><td style="background:#fce4ec">BIT1013<br><span style="font-size:0.8rem">Programming</span></td><td></td><td style="background:#e8f5e9">ENG1012<br><span style="font-size:0.8rem">English I</span></td><td></td><td></td></tr>
+                            <tr><td>12:00 - 14:00</td><td colspan="5" style="text-align:center; background:#f5f5f5; color:#888; font-style:italic;">Lunch Break</td></tr>
+                            <tr><td>14:00 - 16:00</td><td></td><td style="background:#f3e5f5">MGT1013<br><span style="font-size:0.8rem">Management</span></td><td></td><td style="background:#e0f7fa">BIT2034<br><span style="font-size:0.8rem">Database</span></td><td></td></tr>
+                            <tr><td>16:00 - 18:00</td><td></td><td></td><td></td><td></td><td></td></tr>
+                        </tbody>
+                    </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="page-attendance" class="page-content"><h3>Attendance Record</h3><div class="grid-container" id="attendance-grid"></div></div>
+            <div id="page-note" class="page-content"><h3>Learning Materials</h3><div class="grid-container" id="note-grid"></div></div>
+            
+            <div id="page-testimonial" class="page-content">
+                <div class="grid-container" id="testimonial-grid"></div>
+                <button class="fab-btn" onclick="UI.openTestimonialModal()"><i class="fa-solid fa-plus"></i></button>
+            </div>
+            
+            <div id="page-exam-schedule" class="page-content"><div class="content-card"><div class="card-header">Final Exam Schedule</div><div class="table-responsive"><table class="portal-table"><thead><tr><th>Date</th><th>Time</th><th>Code</th><th>Subject</th><th>Venue</th></tr></thead><tbody><tr><td>10 Mar 2026</td><td>09:00 AM - 12:00 PM</td><td>BIT3013</td><td>Adv Database</td><td>Hall A</td></tr><tr><td>12 Mar 2026</td><td>02:00 PM - 05:00 PM</td><td>BIT3053</td><td>Cloud Comp</td><td>Hall B</td></tr><tr><td>15 Mar 2026</td><td>09:00 AM - 12:00 PM</td><td>ENG1022</td><td>Academic English</td><td>Hall A</td></tr></tbody></table></div></div></div>
+            
+            <div id="page-exam-docket" class="page-content"><div class="docket-paper" id="printable-docket"><button class="print-btn" onclick="UI.printDocket()"><i class="fa-solid fa-print"></i></button><div class="docket-header"><h2 style="font-weight:800; letter-spacing:1px; margin-bottom:5px;">EXAMINATION DOCKET</h2><p style="font-weight:600;">SEMESTER JAN 2026</p></div><div class="docket-info"><div><p><b>Name:</b> <span id="dock-name"></span></p><p><b>ID:</b> <span id="dock-id"></span></p></div><div style="text-align:right;"><p><b>Program:</b> Bachelor of IT</p><p><b>Center:</b> Main Campus</p></div></div><div class="table-responsive"><table class="portal-table" style="border:2px solid #333;"><thead><tr style="background:#ddd; border-bottom:2px solid #333;"><th>Subject</th><th>Date</th><th>Time</th><th>Table</th></tr></thead><tbody><tr><td>BIT3013</td><td>10/03/2026</td><td>09:00 AM - 12:00 PM</td><td>A-12</td></tr><tr><td>BIT3053</td><td>12/03/2026</td><td>02:00 PM - 05:00 PM</td><td>B-09</td></tr><tr><td>ENG1022</td><td>15/03/2026</td><td>09:00 AM - 12:00 PM</td><td>A-45</td></tr></tbody></table></div><div class="barcode-strip"></div><p style="text-align:center; font-size:0.8rem; font-style:italic;">Note: Please bring this docket and your student ID to the examination hall.</p></div></div>
+            
+            <div id="page-profile" class="page-content"><div class="docket-paper" style="max-width: 500px;"><div class="docket-header"><h2 style="font-weight:800; letter-spacing:1px; margin-bottom:5px;">STUDENT IDENTIFICATION</h2><p style="font-weight:600;">DIGITAL CARD</p></div><div style="display:flex; gap:20px; align-items:center; margin-bottom:20px;"><div style="width:100px; height:120px; background:#eee; border:2px solid #333; display:flex; align-items:center; justify-content:center;"><i class="fa-solid fa-user" style="font-size:3rem; color:#888;"></i></div><div style="flex:1;"><p style="margin-bottom:8px;"><b>Name:</b> <span id="card-name"></span></p><p style="margin-bottom:8px;"><b>ID:</b> <span id="card-id"></span></p><p style="margin-bottom:8px;"><b>Program:</b> Bachelor of IT</p><p><b>Valid Thru:</b> DEC 2029</p></div></div><div class="barcode-strip" style="height:30px; margin:10px 0;"></div><p style="text-align:center; font-size:0.7rem; font-style:italic;">This card is the property of City University.</p></div></div>
+            <div id="page-exam-result" class="page-content"><div class="content-card"><div class="card-header">Exam Results</div><div class="table-responsive"><table class="portal-table"><thead><tr><th>Semester</th><th>Subject</th><th>Grade</th><th>GPA</th></tr></thead><tbody><tr><td>202509</td><td>Web Development</td><td>A</td><td>4.00</td></tr><tr><td>202509</td><td>Data Science</td><td>A-</td><td>3.67</td></tr><tr><td>202509</td><td>Operating Sys</td><td>B+</td><td>3.33</td></tr><tr><td>202509</td><td>Calculus I</td><td>A</td><td>4.00</td></tr><tr><td>202509</td><td>English II</td><td>B</td><td>3.00</td></tr><tr style="background:#f0f0f0; font-weight:bold;"><td>CGPA</td><td>-</td><td>-</td><td>3.60</td></tr></tbody></table></div></div></div>
+            <div id="page-finance" class="page-content"><div style="background: linear-gradient(135deg, #007AFF, #0056b3); color:white; padding:30px; border-radius:24px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;"><div><p style="opacity:0.8;">Total Outstanding</p><h1 style="font-size:3rem;">RM <span id="fin-balance">0.00</span></h1></div><button class="btn-view" style="background:white; color:#007AFF; font-size:1rem; padding:12px 30px; border-radius:30px;" onclick="Finance.openPayModal()">Pay Now</button></div><div class="content-card"><div class="card-header">Transaction Ledger</div><div class="table-responsive"><table class="portal-table"><thead><tr><th>Date</th><th>Description</th><th>Amount (RM)</th><th>Type</th></tr></thead><tbody id="fin-table-body"></tbody></table></div></div></div>
+            <div id="page-resit" class="page-content"><div class="content-card"><div class="card-header">Apply Resit</div><div style="padding:20px;">No failed subjects.</div></div></div>
+            <div id="page-clubs" class="page-content"><h3 style="margin-bottom:20px;">Student Clubs & Societies</h3><div class="grid-container" id="club-grid"></div></div>
+            <div id="page-zakat" class="page-content"><div class="content-card" style="text-align:center; padding:50px;"><div style="width:80px; height:80px; background:#e8f5e9; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;"><i class="fa-solid fa-hand-holding-heart" style="font-size:2.5rem; color:var(--success-green);"></i></div><h2>Zakat</h2><div class="zakat-info-box"><i class="fa-solid fa-circle-info" style="color:var(--success-green); margin-right:5px;"></i><strong>What is Zakat?</strong><br>Zakat is a mandatory charitable contribution in Islam, considered a form of worship and one of the Five Pillars of Islam. It requires Muslims who meet a minimum wealth threshold (nisab) to donate a portion—typically 2.5%—of their accumulated wealth annually to those in need. It purifies wealth and promotes community redistribution.</div><p style="color:#666; margin:10px auto 30px; max-width:500px;">We provide financial assistance to eligible students. Applications for the current semester are open.</p><button class="ios-btn" style="width:200px; background:var(--success-green); color:black;" onclick="Zakat.open()">Apply Now</button></div></div>
+            <div id="page-calendar" class="page-content"><div class="content-card"><div class="card-header" style="display:flex; justify-content:space-between; align-items:center;"><span>Academic Calendar 2026 (Year View)</span><button class="btn-view" onclick="alert('Downloading Academic Calendar PDF...')" style="background:white; color:#E31837; border:none; padding:6px 15px;"><i class="fa-solid fa-file-pdf"></i> Download PDF</button></div><div style="padding:20px;"><div class="calendar-legend"><div class="legend-item"><div class="legend-dot" style="background:var(--ios-blue)"></div>Academic</div><div class="legend-item"><div class="legend-dot" style="background:var(--danger-red)"></div>Exam/Deadline</div><div class="legend-item"><div class="legend-dot" style="background:var(--success-green)"></div>Holiday</div></div><div id="calendar-year-view" class="year-grid"></div></div></div></div>
+            <div id="page-handbook" class="page-content"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;"><div><h3 style="margin-bottom:5px;">Student Handbook & Guidelines</h3><p style="color:#666;">Click on a topic to view details.</p></div><button class="ios-btn" style="width:auto; padding: 10px 20px; font-size:0.9rem;" onclick="alert('Downloading Full Student Handbook PDF...')"><i class="fa-solid fa-download"></i> Full PDF</button></div><div class="handbook-grid"><div class="hb-card" onclick="UI.openHandbook('academic')"><div class="hb-icon"><i class="fa-solid fa-graduation-cap"></i></div><div class="hb-title">Academic Policies</div><div class="hb-desc">Grading, attendance, and plagiarism rules.</div></div><div class="hb-card" onclick="UI.openHandbook('conduct')"><div class="hb-icon"><i class="fa-solid fa-scale-balanced"></i></div><div class="hb-title">Code of Conduct</div><div class="hb-desc">Dress code, behavior, and discipline.</div></div><div class="hb-card" onclick="UI.openHandbook('safety')"><div class="hb-icon"><i class="fa-solid fa-shield-heart"></i></div><div class="hb-title">Campus Safety</div><div class="hb-desc">Emergency contacts and clinic info.</div></div><div class="hb-card" onclick="UI.openHandbook('facilities')"><div class="hb-icon"><i class="fa-solid fa-building-columns"></i></div><div class="hb-title">Facilities</div><div class="hb-desc">Library, gym, and lab usage guidelines.</div></div></div></div>
+            <div id="page-download" class="page-content"><div class="content-card"><div class="card-header">Download Forms</div><div class="table-responsive"><table class="portal-table"><tr><td>Add & Drop Subject Form</td><td><button class="btn-view"><i class="fa-solid fa-download"></i> Download</button></td></tr><tr><td>Change Program Form</td><td><button class="btn-view"><i class="fa-solid fa-download"></i> Download</button></td></tr><tr><td>Credit Transfer Form</td><td><button class="btn-view"><i class="fa-solid fa-download"></i> Download</button></td></tr><tr><td>Verification Letter</td><td><button class="btn-view"><i class="fa-solid fa-download"></i> Download</button></td></tr></table></div></div></div>
+            <div id="page-stad" class="page-content"><div class="content-card"><div class="card-header">Student Affairs Department (STAD)</div><div style="padding:30px;"><p style="margin-bottom:20px; font-size:1.1rem; color:#555;">We are here to support your campus life journey.</p><div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px;"><div style="background:#f9f9f9; padding:20px; border-radius:16px;"><h4 style="margin-bottom:5px;"><i class="fa-solid fa-location-dot" style="color:var(--primary-red)"></i> Location</h4><p style="color:#666; font-size:0.9rem;">Block B, Level 2, Main Campus</p></div><div style="background:#f9f9f9; padding:20px; border-radius:16px;"><h4 style="margin-bottom:5px;"><i class="fa-solid fa-envelope" style="color:var(--primary-red)"></i> Contact</h4><p style="color:#666; font-size:0.9rem;">stad@city.edu.my</p></div></div><h4 style="margin-top:25px; margin-bottom:10px;">Our Services:</h4><ul style="margin-left:20px; color:#555; line-height:1.8;"><li>Counseling Services</li><li>Accommodation Assistance</li><li>Clubs & Societies Management</li><li>Disciplinary Matters</li></ul></div></div></div>
+        </main>
+    </section>
+
+    <div class="modal-overlay" id="shuttle-modal" onclick="if(event.target===this)UI.closeModal('shuttle-modal')">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span class="modal-title">Campus Shuttle Schedule</span>
+                <button class="modal-close" onclick="UI.closeModal('shuttle-modal')"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div style="padding-bottom:10px;">
+                <h4 style="margin-bottom: 10px; color: var(--ios-blue);">Damai (Hostel)</h4>
+                <table class="portal-table" style="margin-bottom: 20px;">
+                    <tr><th>Departure</th><th>Arrival</th></tr>
+                    <tr><td>08:00 AM</td><td>08:15 AM</td></tr>
+                    <tr><td>10:00 AM</td><td>10:15 AM</td></tr>
+                    <tr><td>12:00 PM</td><td>12:15 PM</td></tr>
+                    <tr><td>02:00 PM</td><td>02:15 PM</td></tr>
+                    <tr><td>05:00 PM</td><td>05:15 PM</td></tr>
+                </table>
+                <h4 style="margin-bottom: 10px; color: var(--warning-orange);">PJ Campus to Cyberjaya Campus</h4>
+                <table class="portal-table">
+                    <tr><th>Departure</th><th>Arrival</th></tr>
+                    <tr><td>07:30 AM</td><td>08:15 AM</td></tr>
+                    <tr><td>09:30 AM</td><td>10:15 AM</td></tr>
+                    <tr><td>01:30 PM</td><td>02:15 PM</td></tr>
+                    <tr><td>04:30 PM</td><td>05:15 PM</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="att-modal" onclick="if(event.target===this)UI.closeModal('att-modal')"><div class="modal-box"><div class="modal-header"><span class="modal-title">History</span><button class="modal-close" onclick="UI.closeModal('att-modal')"><i class="fa-solid fa-xmark"></i></button></div><div id="att-modal-content"></div></div></div>
+    <div class="modal-overlay" id="pay-modal" onclick="if(event.target===this)UI.closeModal('pay-modal')"><div class="modal-box"><div class="modal-header"><span class="modal-title">Payment</span><button class="modal-close" onclick="UI.closeModal('pay-modal')"><i class="fa-solid fa-xmark"></i></button></div><div style="padding:10px 0;"><p style="margin-bottom:15px; font-size:0.9rem; color:#666;">Balance: <strong style="color:#333;">RM <span id="pay-modal-bal"></span></strong></p><div class="ios-input-group"><label class="ios-label">Amount (RM)</label><input type="number" id="pay-amount" class="ios-input" placeholder="0.00"></div><button class="ios-btn" onclick="Finance.processPay()">Pay Now</button></div></div></div>
+    <div class="modal-overlay" id="zakat-modal" onclick="if(event.target===this)UI.closeModal('zakat-modal')"><div class="modal-box"><div class="modal-header"><span class="modal-title">Zakat Application</span><button class="modal-close" onclick="UI.closeModal('zakat-modal')"><i class="fa-solid fa-xmark"></i></button></div><div style="padding-bottom:10px;"><div class="ios-input-group"><label class="ios-label">Full Name</label><input type="text" id="zak-name" class="ios-input" readonly></div><div class="ios-input-group"><label class="ios-label">Student ID</label><input type="text" id="zak-id" class="ios-input" readonly></div><div style="display:flex; gap:15px;"><div class="ios-input-group" style="flex:1;"><label class="ios-label">Age</label><input type="number" class="ios-input" placeholder="20"></div><div class="ios-input-group" style="flex:2;"><label class="ios-label">Date of Birth</label><input type="date" class="ios-input"></div></div><div class="ios-input-group"><label class="ios-label">IC / Passport No</label><input type="text" class="ios-input" placeholder="Enter ID Number"></div><div class="ios-input-group"><label class="ios-label">Email Address</label><input type="email" class="ios-input" placeholder="student@city.edu.my"></div><button class="ios-btn" style="background:var(--success-green); color:black; margin-top:20px;" onclick="Zakat.submit()">Submit Application</button></div></div></div>
+    <div class="modal-overlay" id="club-modal" onclick="if(event.target===this)UI.closeModal('club-modal')"><div class="modal-box"><div class="modal-header"><span class="modal-title" id="club-modal-title">Club Details</span><button class="modal-close" onclick="UI.closeModal('club-modal')"><i class="fa-solid fa-xmark"></i></button></div><div><img id="club-modal-img" src="" style="width:100%; height:160px; object-fit:cover; border-radius:12px; margin-bottom:15px;"><p id="club-modal-desc" style="line-height:1.6; color:#555; margin-bottom:20px;"></p><div style="background:#f9f9f9; padding:15px; border-radius:12px; border:1px solid #eee; display:flex; align-items:center; gap:15px; margin-bottom:20px;"><div style="width:40px; height:40px; background:white; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--primary-red); border:1px solid #ddd;"><i class="fa-solid fa-phone"></i></div><div><p id="club-modal-pic-name" style="font-size:0.75rem; color:#888; margin-bottom:2px;"></p><p id="club-modal-phone" style="font-weight:700; color:#333; font-size:1rem;"></p></div></div><button class="ios-btn" onclick="alert('Simulating call...')">Contact Representative</button></div></div></div>
+    <div class="modal-overlay" id="handbook-modal" onclick="if(event.target===this)UI.closeModal('handbook-modal')"><div class="modal-box"><div class="modal-header"><span class="modal-title" id="hb-modal-title">Handbook</span><button class="modal-close" onclick="UI.closeModal('handbook-modal')"><i class="fa-solid fa-xmark"></i></button></div><div id="hb-modal-content" style="line-height:1.8; color:#444;"></div></div></div>
+    <div class="modal-overlay" id="testimonial-modal" onclick="if(event.target===this)UI.closeModal('testimonial-modal')"><div class="modal-box"><div class="modal-header"><span class="modal-title">Write Testimonial</span><button class="modal-close" onclick="UI.closeModal('testimonial-modal')"><i class="fa-solid fa-xmark"></i></button></div><div><p style="color:#666; font-size:0.9rem; margin-bottom:15px;">Share your experience with the campus community.</p><textarea id="new-testimonial-text" class="login-input" style="height:120px; resize:none; margin-bottom:15px;" placeholder="Write something..."></textarea><button class="ios-btn" onclick="UI.submitTestimonial()">Submit for Review</button></div></div></div>
+
+    <div id="ai-widget-container"><div class="chat-window" id="chat-window"><div style="padding:20px; border-bottom:1px solid #eee; display:flex; justify-content:space-between;"><div><b>CityBot Pro</b></div><button onclick="document.getElementById('chat-window').classList.remove('open')" style="border:none; background:none;">&times;</button></div><div class="chat-messages" id="chat-messages"></div><div style="padding:15px; border-top:1px solid #eee;"><div class="chat-chips"><button class="chat-chip" onclick="AI.handleChip('Exam')">Exam</button><button class="chat-chip" onclick="AI.handleChip('Fees')">Fees</button><button class="chat-chip" onclick="AI.handleChip('Class')">Class</button></div><div style="display:flex;"><input type="text" id="user-input" style="flex:1; border:none; outline:none;" placeholder="Type here..."><button onclick="AI.handle()" style="background:var(--primary-red); color:white; border:none; border-radius:4px; padding:5px 10px;">Send</button></div></div></div><button class="chat-toggle-btn" onclick="document.getElementById('chat-window').classList.add('open')"><i class="fa-solid fa-brain"></i></button></div>
+
+    <script>
+        // --- 1. MOCK DATA ---
+        const MockData = {
+            subjects: [
+                {c:'BIT1013', n:'Intro to Programming', cr:3, s:1}, {c:'BIT1023', n:'Computer Architecture', cr:3, s:1}, {c:'BIT2014', n:'Data Structures', cr:4, s:1}, {c:'BIT2023', n:'Web Development I', cr:3, s:1},
+                {c:'BIT2034', n:'Database Systems', cr:4, s:2}, {c:'BIT3013', n:'Software Eng.', cr:3, s:2}, {c:'BIT3023', n:'Operating Systems', cr:3, s:2}, {c:'BIT3033', n:'Networking', cr:3, s:2},
+                {c:'BIT3043', n:'Cloud Computing', cr:3, s:3}, {c:'MGT1013', n:'Principles of Mgmt', cr:3, s:3}, {c:'MKT1013', n:'Marketing Basics', cr:3, s:3}, {c:'ACC1013', n:'Accounting I', cr:3, s:3},
+                {c:'ENG1012', n:'English I', cr:2, s:4}, {c:'ENG1022', n:'English II', cr:2, s:4}, {c:'MPU1012', n:'Malaysian Studies', cr:2, s:4}
+            ],
+            testimonials: [
+                {n:'Sarah Lee', t:'Amazing campus life!'}, {n:'John Doe', t:'The labs are state of the art.'}, {n:'Ali Ahmad', t:'Friendly lecturers.'},
+                {n:'Mei Ling', t:'Great library facilities.'}, {n:'Rajesh K', t:'Food court is awesome.'}, {n:'Jessica', t:'WiFi is super fast.'}
+            ],
+            classMaterials: [
+                { code: 'BIT1013', name: 'Intro to Programming', chapters: ['Lecture 1: Intro', 'Lecture 2: Variables', 'Lab 1: Setup', 'Tutorial 1'] },
+                { code: 'BIT2023', name: 'Web Development I', chapters: ['HTML Basics', 'CSS Styling', 'JS Fundamentals', 'Project Brief'] },
+                { code: 'BIT3033', name: 'Networking', chapters: ['OSI Model', 'TCP/IP', 'Subnetting', 'Routing'] },
+                { code: 'MGT1013', name: 'Principles of Mgmt', chapters: ['Management Theory', 'Planning', 'Organizing', 'Leading'] },
+                { code: 'ENG1012', name: 'English I', chapters: ['Grammar Review', 'Essay Writing', 'Presentation Skills', 'Reading Comp'] },
+                { code: 'BIT2014', name: 'Data Structures', chapters: ['Arrays', 'Linked Lists', 'Stacks & Queues', 'Trees'] }
+            ],
+            clubs: [
+                { n: 'Cyber Security', img: 'https://images.pexels.com/photos/5380664/pexels-photo-5380664.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Learn ethical hacking, network defense, and cybersecurity protocols in a hands-on environment.', phone: '+6012-345 6789', pic: 'Mr. Alan' },
+                { n: 'E-Sports', img: 'https://images.pexels.com/photos/7862594/pexels-photo-7862594.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Join the university team for Valorant, Dota 2, and Mobile Legends.', phone: '+6017-888 9999', pic: 'Mr. Shawn' },
+                { n: 'Photography', img: 'https://images.pexels.com/photos/598917/pexels-photo-598917.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Capture moments and master the art of visual storytelling.', phone: '+6013-555 1212', pic: 'Ms. Chloe' },
+                { n: 'Robotics', img: 'https://images.pexels.com/photos/2599244/pexels-photo-2599244.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Build and program autonomous robots.', phone: '+6019-222 3333', pic: 'Dr. Tan' },
+                { n: 'Debate', img: 'https://images.pexels.com/photos/1708912/pexels-photo-1708912.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Sharpen your critical thinking and public speaking skills.', phone: '+6016-777 8888', pic: 'Ms. Priya' },
+                { n: 'Badminton', img: 'https://images.pexels.com/photos/3660204/pexels-photo-3660204.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Stay fit and smash your stress away!', phone: '+6011-123 4567', pic: 'Coach Lee' },
+                { n: 'Music', img: 'https://images.pexels.com/photos/164938/pexels-photo-164938.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Jam sessions, acoustic nights, and annual concerts.', phone: '+6018-987 6543', pic: 'Mr. David' },
+                { n: 'Drama', img: 'https://images.pexels.com/photos/269140/pexels-photo-269140.jpeg?auto=compress&cs=tinysrgb&w=800', desc: 'Express yourself on stage!', phone: '+6014-666 7777', pic: 'Ms. Aishah' }
+            ],
+            handbook: {
+                academic: "<h4>1. Grading System</h4><p>Grades are assigned from A to F based on performance. A CGPA of 2.0 is required to graduate.</p><h4>2. Attendance</h4><p>Students must maintain at least 80% attendance to be eligible for the final exam.</p><h4>3. Plagiarism</h4><p>Plagiarism is a serious offense. Caught students will receive an automatic F for the assignment.</p>",
+                conduct: "<h4>1. Dress Code</h4><p>Smart casual attire is required on campus. No slippers, shorts, or offensive graphics.</p><h4>2. ID Card</h4><p>Students must wear their ID card at all times while on campus grounds.</p><h4>3. Smoking</h4><p>The entire campus is a smoke-free zone. Fines apply.</p>",
+                safety: "<h4>Emergency Contacts</h4><ul><li>Security: +603-5555 9999</li><li>Clinic: +603-5555 8888</li><li>Ambulance: 999</li></ul><p>Fire drills are conducted once a semester. Please follow the evacuation plan posted in every classroom.</p>",
+                facilities: "<h4>Library</h4><p>Open 8am - 10pm. Quiet zones must be respected. Books can be borrowed for 2 weeks.</p><h4>Gym</h4><p>Located at Block C. Open to all students. Towel is mandatory.</p><h4>WiFi</h4><p>Network: CityU_Student<br>Password: Use your student ID.</p>"
+            },
+            calendarEvents: {
+                '2026-01-05': { type: 'academic', title: 'Orientation Week', desc: 'Welcome new students!' },
+                '2026-01-12': { type: 'academic', title: 'Classes Begin', desc: 'Semester 1 starts.' },
+                '2026-02-20': { type: 'exam', title: 'Assignment Due', desc: 'Submission for core subjects.' },
+                '2026-03-10': { type: 'exam', title: 'Final Exams', desc: 'Exam period starts.' },
+                '2026-04-01': { type: 'holiday', title: 'Semester Break', desc: 'Enjoy your holidays!' },
+                '2026-05-15': { type: 'academic', title: 'Sem 2 Starts', desc: 'Back to school.' },
+                '2026-08-31': { type: 'holiday', title: 'National Day', desc: 'Public Holiday.' },
+                '2026-10-15': { type: 'exam', title: 'Final Exams (Sem 2)', desc: 'Good luck!' },
+                '2026-12-25': { type: 'holiday', title: 'Christmas', desc: 'Merry Christmas!' }
+            }
+        };
+
+        // --- 2. LOGIC SYSTEMS ---
+        const DB = {
+            init: () => { 
+                try {
+                    let d = JSON.parse(localStorage.getItem('student_db'));
+                    if (!d || !Array.isArray(d) || !d.find(u => u.id === 'MILLER2026')) {
+                        throw new Error("Reset");
+                    }
+                } catch(e) {
+                    const defaultUser = {
+                        id: 'MILLER2026',
+                        name: 'MILLER FOO',
+                        pass: '123456',
+                        finance: { balance: 4500, tx: [{ d: '01/01/2026', desc: 'Sem Fee', a: 4500, t: 'Debit' }] }
+                    };
+                    localStorage.setItem('student_db', JSON.stringify([defaultUser]));
+                }
+            },
+            get: () => JSON.parse(localStorage.getItem('student_db')),
+            save: (d) => localStorage.setItem('student_db', JSON.stringify(d)),
+            updateUser: (user) => {
+                let d = DB.get();
+                let idx = d.findIndex(x=>x.id===user.id);
+                if(idx !== -1) { d[idx] = user; DB.save(d); localStorage.setItem('currentUser', JSON.stringify(user)); }
+            }
+        };
+
+        const App = {
+            hardReset: () => {
+                if(confirm('这会重置所有数据并恢复默认账号。确定吗？')) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            }
+        };
+
+        const Auth = {
+            init: () => {
+                DB.init();
+                const u = JSON.parse(localStorage.getItem('currentUser'));
+                if(u) {
+                    const fresh = DB.get().find(x=>x.id===u.id);
+                    if(fresh) {
+                        View.init(fresh); 
+                    } else {
+                        localStorage.removeItem('currentUser');
+                        View.showLogin();
+                    }
+                } else {
+                    View.showLogin();
+                }
+            },
+            switchView: (view) => {
+                document.getElementById('login-mode-container').style.display = view === 'login' ? 'block' : 'none';
+                document.getElementById('signup-mode-container').style.display = view === 'signup' ? 'block' : 'none';
+                document.getElementById('forgot-mode-container').style.display = view === 'forgot' ? 'block' : 'none';
+            },
+            login: () => {
+                const btn = document.getElementById('login-btn-text');
+                const originalText = btn.innerText;
+                btn.innerText = "Loading...";
+
+                setTimeout(()=>{
+                    try {
+                        const i = document.getElementById('login-id').value.trim().toUpperCase();
+                        const p = document.getElementById('login-pass').value;
+                        const u = DB.get().find(x => x.id === i && x.pass === p);
+                        
+                        if(u) {
+                            localStorage.setItem('currentUser', JSON.stringify(u)); 
+                            View.init(u);
+                        } else {
+                            btn.innerText = originalText;
+                            alert('Login Failed: User not found or incorrect password.\nPlease check your ID and Password.');
+                        }
+                    } catch (e) {
+                        btn.innerText = originalText;
+                        alert('System error during login. Please try again.');
+                    }
+                }, 400);
+            },
+            signup: () => {
+                const btn = document.getElementById('reg-btn-text');
+                const originalText = btn.innerText;
+                btn.innerText = "Creating...";
+                
+                setTimeout(()=>{
+                    try {
+                        const i = document.getElementById('reg-id').value.trim().toUpperCase();
+                        const n = document.getElementById('reg-name').value.trim().toUpperCase();
+                        const p = document.getElementById('reg-pass').value;
+                        let d = DB.get();
+                        
+                        if(d.find(x=>x.id===i)) {
+                            btn.innerText = originalText;
+                            alert('Registration Failed: ID already exists. Please use a different Student ID.');
+                        } else {
+                            d.push({
+                                id: i, 
+                                name: n, 
+                                pass: p, 
+                                finance: {balance: 3000, tx: [{d: 'Today', desc: 'Opening Balance', a: 3000, t: 'Debit'}]}
+                            });
+                            DB.save(d); 
+                            alert('Registration Successful! You can now log in.'); 
+                            btn.innerText = originalText;
+                            Auth.switchView('login');
+                        }
+                    } catch (e) {
+                        btn.innerText = originalText;
+                    }
+                }, 400);
+            },
+            resetPassword: () => {
+                const btn = document.getElementById('forgot-btn-text');
+                const originalText = btn.innerText;
+                btn.innerText = "Sending...";
+                const email = document.getElementById('forgot-email').value.trim();
+                
+                setTimeout(() => {
+                    alert(`If an account exists for ${email}, a password reset link has been sent.`);
+                    btn.innerText = originalText;
+                    document.getElementById('forgot-email').value = '';
+                    Auth.switchView('login');
+                }, 800);
+            },
+            logout: () => { 
+                localStorage.removeItem('currentUser'); 
+                location.reload(); 
+            }
+        };
+
+        const Finance = {
+            render: (u) => {
+                if(!u.finance) u.finance = {balance:0, tx:[]};
+                const balEl = document.getElementById('fin-balance');
+                const dashBalEl = document.getElementById('dash-balance');
+                const val = u.finance.balance.toFixed(2);
+                
+                if(balEl) balEl.innerText = val;
+                if(dashBalEl) dashBalEl.innerText = val;
+                
+                let html = '';
+                u.finance.tx.forEach(t => html += `<tr><td>${t.d}</td><td>${t.desc}</td><td>${t.a.toFixed(2)}</td><td>${t.t}</td></tr>`);
+                const tbody = document.getElementById('fin-table-body');
+                if(tbody) tbody.innerHTML = html;
+            },
+            openPayModal: () => {
+                const u = JSON.parse(localStorage.getItem('currentUser'));
+                document.getElementById('pay-modal-bal').innerText = u.finance.balance.toFixed(2);
+                UI.openModal('pay-modal');
+            },
+            processPay: () => {
+                const amt = parseFloat(document.getElementById('pay-amount').value);
+                if(!amt || amt<=0) return alert('Invalid amount');
+                const u = JSON.parse(localStorage.getItem('currentUser'));
+                u.finance.balance -= amt;
+                u.finance.tx.push({d: new Date().toLocaleDateString(), desc: 'Online Payment', a: amt, t: 'Credit'});
+                DB.updateUser(u);
+                Finance.render(u);
+                UI.closeModal('pay-modal');
+                document.getElementById('pay-amount').value = '';
+                alert('Payment Successful!');
+            }
+        };
+
+        const Zakat = {
+            open: () => {
+                const u = JSON.parse(localStorage.getItem('currentUser')) || {name:'Student', id:'Unknown'};
+                document.getElementById('zak-name').value = u.name;
+                document.getElementById('zak-id').value = u.id;
+                document.getElementById('zakat-modal').classList.add('active');
+            },
+            submit: () => {
+                UI.closeModal('zakat-modal');
+                setTimeout(()=>alert('Application Submitted Successfully! STAD will contact you via email.'), 300);
+            }
+        };
+
+        const UI = {
+            toggleProfileMenu: () => { document.getElementById('profile-dropdown').classList.toggle('show'); },
+            openModal: (id) => { document.getElementById(id).classList.add('active'); },
+            closeModal: (id) => { document.getElementById(id).classList.remove('active'); },
+            printDocket: () => { window.print(); },
+            toggleMobileMenu: () => { 
+                const sb = document.getElementById('sidebar');
+                if(sb) sb.classList.toggle('active'); 
+                const overlay = document.querySelector('.sidebar-overlay');
+                if(overlay) overlay.classList.toggle('active'); 
+            },
+            
+            openTestimonialModal: () => {
+                document.getElementById('testimonial-modal').classList.add('active');
+            },
+            submitTestimonial: () => {
+                const text = document.getElementById('new-testimonial-text').value.trim();
+                if(!text) return alert('Please write something!');
+                UI.closeModal('testimonial-modal');
+                document.getElementById('new-testimonial-text').value = '';
+                setTimeout(() => alert('Submission Successful! Your testimonial has been sent for moderation.'), 300);
+            },
+            
+            renderNoteSubjects: () => {
+                let html = '';
+                MockData.classMaterials.forEach(sub => {
+                     html += `<div class="note-folder" onclick="UI.renderNoteChapters('${sub.code}')">
+                                <i class="fa-solid fa-folder" style="font-size:2.5rem; color:#FFD60A; margin-bottom:10px;"></i>
+                                <p style="font-weight:600; color:#333;">${sub.name}</p>
+                              </div>`;
+                });
+                const el = document.getElementById('note-grid');
+                if(el) el.innerHTML = html;
+            },
+
+            renderNoteChapters: (code) => {
+                const sub = MockData.classMaterials.find(x => x.code === code);
+                if(!sub) return;
+                let html = `<div class="note-folder" onclick="UI.renderNoteSubjects()" style="border-color:#ccc; background:#f9f9f9">
+                                <i class="fa-solid fa-arrow-left" style="font-size:2.5rem; color:#888; margin-bottom:10px;"></i>
+                                <p style="font-weight:600; color:#888;">Back</p>
+                            </div>`;
+                sub.chapters.forEach(chap => {
+                     html += `<div class="note-folder" onclick="alert('Downloading: ${chap}')">
+                                <i class="fa-solid fa-file-pdf" style="font-size:2.5rem; color:#E31837; margin-bottom:10px;"></i>
+                                <p style="font-weight:600; color:#333;">${chap}</p>
+                              </div>`;
+                });
+                const el = document.getElementById('note-grid');
+                if(el) el.innerHTML = html;
+            },
+
+            renderLists: () => {
+                // Registrations
+                let regHtml = '';
+                const currentSem = 2; 
+                
+                MockData.subjects.forEach((s) => {
+                    let status = s.s <= currentSem ? 
+                        '<span style="color:var(--success-green); font-weight:bold;">Registered</span>' : 
+                        '<span style="color:var(--danger-red); font-weight:bold;">Not Registered</span>';
+
+                    regHtml += `<tr>
+                        <td>${s.c}</td>
+                        <td>${s.n}</td>
+                        <td>Semester ${s.s}</td>
+                        <td>${status}</td>
+                    </tr>`;
+                });
+                const rb = document.getElementById('reg-table-body');
+                if(rb) rb.innerHTML = regHtml;
+
+                // Structure
+                let strHtml = '';
+                MockData.subjects.forEach((s) => {
+                    strHtml += `<tr><td>${s.s}</td><td>${s.c}</td><td>${s.n}</td><td>${s.cr}</td></tr>`;
+                });
+                const stb = document.getElementById('structure-table-body');
+                if(stb) stb.innerHTML = strHtml;
+
+                // Attendance
+                let attHtml = '';
+                const attData = [
+                    {c:'BIT1013', n:'Intro to Programming', p:95},
+                    {c:'BIT2023', n:'Web Development I', p:88},
+                    {c:'BIT3033', n:'Networking', p:92},
+                    {c:'MGT1013', n:'Principles of Mgmt', p:85},
+                    {c:'ENG1012', n:'English I', p:100}
+                ];
+                
+                attData.forEach(item => {
+                    const color = item.p > 90 ? '#34c759' : (item.p > 80 ? '#ff9500' : '#ff3b30');
+                    attHtml += `<div class="attendance-card">
+                        <div class="attendance-circle" style="border:4px solid ${color}" onclick="UI.showAttDetail('${item.c}')">${item.p}%</div>
+                        <div><h4 style="margin-bottom:2px;">${item.c}</h4><p style="font-size:0.8rem; color:#666;">${item.n}</p></div>
+                    </div>`;
+                });
+                const ag = document.getElementById('attendance-grid');
+                if(ag) ag.innerHTML = attHtml;
+
+                // Notes
+                UI.renderNoteSubjects();
+
+                // Testimonials
+                let testHtml = '';
+                MockData.testimonials.forEach(t => {
+                    testHtml += `<div class="content-card" style="padding:25px;">
+                        <i class="fa-solid fa-quote-left" style="color:#ddd; font-size:1.5rem; margin-bottom:10px;"></i>
+                        <p style="font-size:0.95rem; line-height:1.5; color:#444; margin-bottom:15px;">${t.t}</p>
+                        <b style="color:var(--primary-red); font-size:0.85rem;">- ${t.n}</b>
+                    </div>`;
+                });
+                const tg = document.getElementById('testimonial-grid');
+                if(tg) tg.innerHTML = testHtml;
+
+                // Clubs
+                let clubHtml = '';
+                MockData.clubs.forEach((c, index) => {
+                    clubHtml += `<div class="club-card" style="background-image: url('${c.img}');" onclick="UI.showClubDetail(${index})">
+                                    <div class="club-content"><h3 class="club-title" style="color:white; font-size:1.4rem; font-weight:800; text-shadow:0 2px 10px rgba(0,0,0,0.8);">${c.n}</h3></div>
+                                 </div>`;
+                });
+                const cg = document.getElementById('club-grid');
+                if(cg) cg.innerHTML = clubHtml;
+                
+                // Calendar
+                UI.renderCalendar();
+            },
+
+            showClubDetail: (index) => {
+                const c = MockData.clubs[index];
+                document.getElementById('club-modal-title').innerText = c.n;
+                document.getElementById('club-modal-img').src = c.img;
+                document.getElementById('club-modal-desc').innerText = c.desc;
+                document.getElementById('club-modal-phone').innerText = c.phone;
+                
+                // Dynamic Person in Charge Text
+                const picElement = document.getElementById('club-modal-pic-name');
+                if (picElement) {
+                    picElement.innerText = c.pic + " (Person In Charge)";
+                }
+                
+                UI.openModal('club-modal');
+            },
+
+            openHandbook: (key) => {
+                const content = MockData.handbook[key];
+                const titles = { academic: 'Academic Policies', conduct: 'Code of Conduct', safety: 'Campus Safety', facilities: 'Facilities' };
+                document.getElementById('hb-modal-title').innerText = titles[key];
+                document.getElementById('hb-modal-content').innerHTML = content;
+                UI.openModal('handbook-modal');
+            },
+
+            showAttDetail: (code) => {
+                let html = `<table class="portal-table"><tr><th>Date</th><th>Status</th></tr>`;
+                for(let i=0; i<15; i++) {
+                    let d = new Date(); d.setDate(d.getDate() - i);
+                    let stat = Math.random() > 0.1 ? '<span style="color:green">Present</span>' : '<span style="color:red">Absent</span>';
+                    html += `<tr><td>${d.toLocaleDateString()}</td><td>${stat}</td></tr>`;
+                }
+                html += `</table>`;
+                document.getElementById('att-modal-content').innerHTML = html;
+                UI.openModal('att-modal');
+            },
+
+            renderCalendar: () => {
+                const container = document.getElementById('calendar-year-view');
+                if(!container) return;
+                
+                let html = '';
+                const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                
+                months.forEach((m, mIndex) => {
+                    html += `<div class="month-card"><div class="month-name">${m} 2026</div><div class="days-grid">`;
+                    ['S','M','T','W','T','F','S'].forEach(d => html += `<div class="day-label">${d}</div>`);
+                    
+                    const date = new Date(2026, mIndex, 1);
+                    const startDay = date.getDay(); 
+                    const daysInMonth = new Date(2026, mIndex + 1, 0).getDate();
+                    
+                    for(let i=0; i<startDay; i++) html += `<div></div>`; 
+                    for(let i=1; i<=daysInMonth; i++) {
+                        const dateStr = `2026-${String(mIndex+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                        const evt = MockData.calendarEvents[dateStr];
+                        let cls = 'day-cell';
+                        let tooltip = '';
+                        
+                        if(evt) {
+                            cls += ` active ${evt.type}`;
+                            tooltip = `data-tooltip="${evt.title}"`;
+                        }
+                        html += `<div class="${cls}" ${tooltip}>${i}</div>`;
+                    }
+                    html += `</div></div>`;
+                });
+                container.innerHTML = html;
+            }
+        };
+
+        const Nav = {
+            switch: (t) => {
+                document.querySelectorAll('.page-content').forEach(e=>e.style.display='none');
+                document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active'));
+                
+                const map = {
+                    'Dashboard': 'page-dashboard', 'Subject Registration': 'page-registration', 'Subject Structure': 'page-structure',
+                    'Class Schedule': 'page-schedule', 'Class Attendance': 'page-attendance', 'Class Note': 'page-note',
+                    'Student Testimonial': 'page-testimonial', 'Exam Schedule': 'page-exam-schedule', 'Exam Docket': 'page-exam-docket',
+                    'Exam Result': 'page-exam-result', 'Apply Resit': 'page-resit', 'Register Club': 'page-clubs', 'List of Clubs': 'page-clubs',
+                    'Financial Info': 'page-finance', 'Statement Account': 'page-finance', 'Zakat': 'page-zakat', 'Academic Calendar': 'page-calendar',
+                    'Student Handbook': 'page-handbook', 'Download Form': 'page-download', 'STAD': 'page-stad', 'Letter': 'page-download', 'Profile': 'page-profile'
+                };
+                
+                const id = map[t] || 'page-dashboard';
+                const el = document.getElementById(id);
+                if(el) el.style.display = (id === 'page-dashboard' || id.includes('grid')) ? 'grid' : 'block';
+                
+                const headerEl = document.getElementById('page-header');
+                if(headerEl) headerEl.innerText = t;
+                
+                if(window.innerWidth <= 768) {
+                    const sb = document.getElementById('sidebar');
+                    if(sb) sb.classList.remove('active');
+                    const overlay = document.querySelector('.sidebar-overlay');
+                    if(overlay) overlay.classList.remove('active');
+                }
+            },
+            toggleSub: (e) => { 
+                const sub = e.nextElementSibling;
+                if(sub) sub.classList.toggle('open'); 
+                const arrow = e.querySelector('.nav-arrow');
+                if(arrow) arrow.classList.toggle('rotate'); 
+            }
+        };
+
+        const View = {
+            showLogin: () => { 
+                document.getElementById('view-login').classList.add('active'); 
+                document.getElementById('view-dashboard').classList.remove('active'); 
+                const aiw = document.getElementById('ai-widget-container');
+                if(aiw) aiw.style.display='none'; 
+            },
+            init: (u) => { 
+                document.getElementById('view-login').classList.remove('active'); 
+                document.getElementById('view-dashboard').classList.add('active'); 
+                
+                try {
+                    const nameParts = u.name ? u.name.split(' ') : ['Student'];
+                    const firstName = nameParts[0];
+
+                    const displayUsername = document.getElementById('display-username');
+                    if(displayUsername) displayUsername.innerText = u.name;
+
+                    const dockName = document.getElementById('dock-name');
+                    if(dockName) dockName.innerText = u.name;
+
+                    const dockId = document.getElementById('dock-id');
+                    if(dockId) dockId.innerText = u.id;
+
+                    const cardName = document.getElementById('card-name');
+                    if(cardName) cardName.innerText = u.name;
+
+                    const cardId = document.getElementById('card-id');
+                    if(cardId) cardId.innerText = u.id;
+
+                    const dashName = document.getElementById('dash-name');
+                    if(dashName) dashName.innerText = firstName;
+                    
+                    const aiWidget = document.getElementById('ai-widget-container');
+                    if(aiWidget) aiWidget.style.display='block';
+                    
+                    try { UI.renderLists(); } catch(err) { console.error("List render issue", err); }
+                    try { Finance.render(u); } catch(err) { console.error("Finance render issue", err); }
+                    
+                    Nav.switch('Dashboard');
+                    
+                    setTimeout(()=> { try { AI.greetUser(firstName); } catch(err){} }, 1000);
+
+                } catch(e) {
+                    console.error("View initialization error:", e);
+                }
+            }
+        };
+
+        // --- CITY AI (V10.7) ---
+        const AI = {
+            detectLang: (text) => {
+                if (/[\u4e00-\u9fa5]|钱|成绩|课|准考证|名字|你好|什么|谢谢|帮|全年|日历|校历|放假|假期|考|累|压力|记|评|反馈/.test(text)) return 'cn';
+                if (/bayar|yuran|jadual|kelas|keputusan|kelab|bila|siapa|nama|resit|stad|terima|kasih|tanya|kalendar|sepanjang tahun|cuti|ujian|nota|testimoni/.test(text)) return 'my';
+                return 'en';
+            },
+
+            handleChip: (txt) => {
+                const input = document.getElementById('user-input');
+                if(input) input.value = txt;
+                AI.handle();
+            },
+
+            greetUser: (name) => {
+                const hour = new Date().getHours();
+                let timeMsg = hour < 12 ? "Good Morning" : (hour < 18 ? "Good Afternoon" : "Good Evening");
+                
+                let bal = 0;
+                try {
+                    const u = JSON.parse(localStorage.getItem('currentUser'));
+                    bal = u && u.finance ? u.finance.balance : 0;
+                } catch(e) {}
+                
+                let msgs = [];
+                if (bal > 0) {
+                     msgs = [
+                        `Yo ${name}, you owe RM${bal} leh. Settle fast ok?`,
+                        `Alert: Outstanding balance RM${bal} detected. Please clear it soon, ${name}.`,
+                        `Hi ${name}, just a friendly reminder about your outstanding fees. Don't forget ah!`
+                    ];
+                } else {
+                    msgs = [
+                        `${timeMsg}, ${name}. System ready. What can I do for you?`,
+                        `Hello ${name}! City AI at your service.`,
+                        `Yo ${name}! Ready to study? Check your schedule.`
+                    ];
+                }
+                
+                AI.botType(msgs[Math.floor(Math.random() * msgs.length)]);
+            },
+
+            handle: () => {
+                const i = document.getElementById('user-input');
+                const m = document.getElementById('chat-messages');
+                if(!i || !m) return;
+
+                const rawText = i.value.trim();
+                const t = rawText.toLowerCase();
+                
+                if(!t) return;
+                
+                m.innerHTML += `<div class="message user-message">${rawText}</div>`;
+                m.scrollTop = m.scrollHeight;
+                i.value='';
+                
+                setTimeout(() => {
+                    let lang = 'en', name = 'Student', balance = '0.00';
+                    try {
+                        lang = AI.detectLang(t);
+                        const user = JSON.parse(localStorage.getItem('currentUser'));
+                        name = user && user.name ? user.name.split(' ')[0] : 'Student';
+                        balance = user && user.finance ? user.finance.balance.toFixed(2) : '0.00';
+                    } catch(e) {}
+                    
+                    let r = "";
+
+                    if (/(lms|online class|打开lms|网课|kelas online|portal pembelajaran)/i.test(t)) {
+                        window.open('https://www.cityulms.com/Account/CityLogin.aspx', '_blank');
+                        if (lang === 'cn') r = `好的 ${name}，正在为您在新标签页打开 LMS 在线学习系统。`;
+                        else if (lang === 'my') r = `Beres ${name}, sistem LMS akan dibuka di tab baru.`;
+                        else r = `Sure ${name}, opening the LMS portal in a new tab for you.`;
+                    }
+                    else if (/(bus|shuttle|transport|巴士|校车|bas)/i.test(t)) {
+                        Nav.switch('Dashboard');
+                        UI.openModal('shuttle-modal');
+                        if (lang === 'cn') r = `没问题，${name}！这是校园巴士（Shuttle Bus）的时间表，别错过班车咯！`;
+                        else if (lang === 'my') r = `Beres ${name}! Ini jadual bas kampus. Jangan tertinggal bas tau!`;
+                        else r = `Here is the campus shuttle schedule, ${name}. Don't miss your bus!`;
+                    }
+                    else if (/(subject registration|register subject|选课|注册科目|daftar subjek|pendaftaran subjek)/i.test(t)) {
+                        Nav.switch('Subject Registration');
+                        if (lang === 'cn') r = `这是选课页面，${name}。记得在截止日期前完成选课哦。`;
+                        else if (lang === 'my') r = `Ini laman Pendaftaran Subjek, ${name}. Pastikan daftar sebelum tarikh tutup.`;
+                        else r = `Here is the Subject Registration page, ${name}. Remember to register before the deadline.`;
+                    }
+                    else if (/(subject structure|course structure|课程结构|科目结构|struktur subjek|struktur kursus)/i.test(t)) {
+                        Nav.switch('Subject Structure');
+                        if (lang === 'cn') r = `这是您的课程结构，${name}。您可以查看每个学期需要修的学分。`;
+                        else if (lang === 'my') r = `Ini Struktur Subjek awak, ${name}. Boleh semak subjek dan kredit setiap sem.`;
+                        else r = `Here is your Subject Structure, ${name}. You can see your required credits for each semester.`;
+                    }
+                    else if (/(class note|note|material|slide|笔记|课件|讲义|nota|nota kelas|bahan)/i.test(t)) {
+                        Nav.switch('Class Note');
+                        if (lang === 'cn') r = `这是所有的课堂笔记和讲义，${name}。祝你复习顺利！`;
+                        else if (lang === 'my') r = `Ini semua nota kelas dan bahan belajar, ${name}. Selamat ulang kaji!`;
+                        else r = `Here are all your Class Notes and learning materials, ${name}. Happy studying!`;
+                    }
+                    else if (/(attendance|attend|absent|出勤|考勤|出席|点名|kehadiran|kedatangan|ponteng)/i.test(t)) {
+                        Nav.switch('Class Attendance');
+                        if (lang === 'cn') r = `为您打开考勤记录，${name}。记得保持 80% 以上的出勤率以获取考试资格！`;
+                        else if (lang === 'my') r = `Ini rekod kehadiran awak, ${name}. Pastikan kehadiran atas 80% untuk ambil exam!`;
+                        else r = `Opening your Attendance Record, ${name}. Make sure to keep it above 80% to be eligible for finals!`;
+                    }
+                    else if (/(docket|slip|ticket|print|准考证|入场券|打印|cetak|tik)/i.test(t)) {
+                        Nav.switch('Exam Docket');
+                        r = lang === 'cn' ? `您的准考证 (Exam Docket) 已准备好。${name}，记得点击右上角打印哦。` : 
+                            lang === 'my' ? `Slip peperiksaan (Docket) sedia. ${name}, jangan lupa print.` : 
+                            `Your Exam Docket is loaded. Remember to click the print button, ${name}.`;
+                    }
+                    else if (/(result|gpa|cgpa|grade|score|成绩|分数|考得怎样|keputusan|markah)/i.test(t)) {
+                        Nav.switch('Exam Result');
+                        if (lang === 'cn') r = `查到了！${name}，你的 CGPA 是 3.60，太棒了！这是你的完整成绩单。`;
+                        else if (lang === 'my') r = `Dapat! CGPA awak 3.60, power lah ${name}! Ini transkrip penuh awak.`;
+                        else r = `Found it! Your current CGPA is 3.60. Great job, ${name}! Here are your full results.`;
+                    }
+                    else if (/(resit|fail|重考|补考|ulangan|peperiksaan ulangan)/i.test(t)) {
+                        Nav.switch('Apply Resit');
+                        r = lang === 'cn' ? `这是重考申请页面。希望你用不到！` : 
+                            lang === 'my' ? `Ini laman Resit. Harap tak payah guna lah!` : 
+                            `Resit Application page. Hopefully you won't need this!`;
+                    }
+                    else if (/(testimonial|review|feedback|评价|学生评价|反馈|testimoni|maklum balas)/i.test(t)) {
+                        Nav.switch('Student Testimonial');
+                        if (lang === 'cn') r = `已为您打开学生评价页面，${name}。您也可以点击加号分享您的体验！`;
+                        else if (lang === 'my') r = `Ini halaman Testimoni Pelajar, ${name}. Boleh tambah testimoni awak juga!`;
+                        else r = `Opening Student Testimonials, ${name}. Feel free to share your own experience!`;
+                    }
+                    else if (/(handbook|rule|policy|手册|学生手册|规章制度|buku panduan|peraturan)/i.test(t)) {
+                        Nav.switch('Student Handbook');
+                        if (lang === 'cn') r = `已为您打开学生手册，${name}。里面有所有重要的校园规章制度。`;
+                        else if (lang === 'my') r = `Ini Buku Panduan Pelajar, ${name}. Ada semua peraturan penting kampus.`;
+                        else r = `Opening the Student Handbook, ${name}. You can find all important campus policies here.`;
+                    }
+                    else if (/(exam|\btest\b|final|考试|期末|测验|peperiksaan|ujian)/i.test(t)) {
+                        Nav.switch('Exam Schedule');
+                        if (lang === 'cn') r = `您的下一场考试是 3月10日的 Advanced Database。${name}，这是完整的考试时间表。`;
+                        else if (lang === 'my') r = `Exam seterusnya ialah Advanced Database pada 10 Mac. Ini jadual penuh awak, ${name}.`;
+                        else r = `Your next exam is Advanced Database on March 10th. Here is your full schedule, ${name}.`;
+                    }
+                    else if (/(calendar|whole year|semester|sem\b|term|全年|日历|校历|学期|kalendar|sepanjang tahun|cuti|holiday|假期|放假)/i.test(t)) {
+                        Nav.switch('Academic Calendar');
+                        if (lang === 'cn') r = `这是今年的完整校历，${name}。您可以查看新学期的日期和假期！`;
+                        else if (lang === 'my') r = `Ini kalendar akademik untuk sepanjang tahun, ${name}. Boleh cek tarikh sem baru dan cuti!`;
+                        else r = `Here is the full Academic Calendar, ${name}. You can check semester dates and holidays here!`;
+                    }
+                    else if (/(class|timetable|next class|where.*go|下一节|什么课|几点上课|去哪|课表|上课|kelas|jadual)/i.test(t)) {
+                        Nav.switch('Class Schedule');
+                        if (lang === 'cn') r = `您下一节课是下午 2:00 的 Database Systems (BIT2034)。${name}，我已经帮您打开课表了，千万别迟到哦！`;
+                        else if (lang === 'my') r = `Kelas awak seterusnya ialah Database Systems pukul 2:00 PM. Saya dah buka jadual awak, ${name}. Jangan lambat!`;
+                        else r = `Your next class is Database Systems (BIT2034) at 2:00 PM. I've opened your schedule for you, ${name}. Don't be late!`;
+                    }
+                    else if (/(statement account|statement|ledger|账单|流水|penyata|akaun)/i.test(t)) {
+                        Nav.switch('Statement Account');
+                        if (lang === 'cn') r = `这是您的财务流水账单，${name}。您可以查看所有的交易记录。`;
+                        else if (lang === 'my') r = `Ini Penyata Akaun awak, ${name}. Segala rekod transaksi ada di sini.`;
+                        else r = `Here is your Statement Account, ${name}. You can view all your past transactions here.`;
+                    }
+                    else if (/(pay|fee|money|owe|balance|how much|学费|欠|交钱|多少钱|bayar|yuran|duit|hutang|baki)/i.test(t)) {
+                        Nav.switch('Financial Info');
+                        if (lang === 'cn') r = `好的 ${name}，您目前欠费 RM${balance}。我已经跳转到支付页面了。`;
+                        else if (lang === 'my') r = `Beres ${name}, baki yuran awak ialah RM${balance}. Saya dah buka laman bayaran.`;
+                        else r = `Sure ${name}, your current outstanding balance is RM${balance}. Opening the payment page now.`;
+                    }
+                    else if (/(zakat|aid|help|financial assistance|援助|资金|帮帮忙|bantuan|duit raya|miskin)/i.test(t)) {
+                        Nav.switch('Zakat');
+                        r = lang === 'cn' ? `已打开 Zakat 申请页面。${name}，您可以直接申请。` : 
+                            lang === 'my' ? `Halaman Zakat dibuka. ${name} boleh mohon terus.` : 
+                            `Zakat page opened. ${name}, you can apply now.`;
+                    }
+                    else if (/(club|society|join|activity|sport|社团|活动|羽毛球|kelab|persatuan|sukan)/i.test(t)) {
+                        Nav.switch('List of Clubs');
+                        r = lang === 'cn' ? `想参加社团吗？${name}，电竞和摄影社都很不错！` : 
+                            lang === 'my' ? `Nak join kelab? ${name}, ada macam-macam pilihan kat sini!` : 
+                            `Looking for clubs? ${name}, check out E-Sports or Photography!`;
+                    }
+                    else if (/(download|form|下载|表格|borang)/i.test(t)) {
+                        Nav.switch('Download Form');
+                        r = lang === 'cn' ? `您可以在这里下载各种表格，${name}。` : 
+                            lang === 'my' ? `Awak boleh muat turun borang di sini, ${name}.` : 
+                            `You can download various forms here, ${name}.`;
+                    }
+                    else if (/(stad|student affair|事务处|学生处|hal ehwal)/i.test(t)) {
+                        Nav.switch('STAD');
+                        r = lang === 'cn' ? `学生事务处 (STAD) 的信息在这里，${name}。` : 
+                            lang === 'my' ? `Maklumat STAD ada di sini, ${name}.` : 
+                            `Here is the info for the Student Affairs Department (STAD), ${name}.`;
+                    }
+                    else if (/(id|card|profile|名字|nama|siapa)/i.test(t)) {
+                        Nav.switch('Profile');
+                        r = lang === 'cn' ? `这是您的数字学生证，${name}。` : 
+                            lang === 'my' ? `Ini Kad Pelajar Digital awak, ${name}.` : 
+                            `Here is your Digital Student ID, ${name}.`;
+                    }
+                    else if (/(hi|hello|hey|你好|apa khabar)/i.test(t)) {
+                        const hellos = {
+                            en: [`Hey there, ${name}! Need help navigating the portal?`, `Hi ${name}! What's on your mind today?`],
+                            cn: [`你好啊 ${name}！需要查什么吗？`, `嗨 ${name}，我是 City AI，随时为您服务！`],
+                            my: [`Hai ${name}! Nak cek result ke?`, `Hello ${name}! Ada apa-apa saya boleh tolong?`]
+                        };
+                        r = hellos[lang][Math.floor(Math.random() * hellos[lang].length)];
+                    }
+                    else if (/(happy|good|awesome|开心|好|gembira|bagus)/i.test(t)) {
+                        const happys = {
+                            en: [`That's great to hear, ${name}! 🚀`, `Awesome! I'm happy when you're happy! 😊`],
+                            cn: [`听到你这么说真棒，${name}！🚀`, `太好了！你开心我也跟着开心 😊`],
+                            my: [`Baguslah macam tu, ${name}! 🚀`, `Syok dengar! Awak happy, saya pun happy 😊`]
+                        };
+                        r = happys[lang][Math.floor(Math.random() * happys[lang].length)];
+                    }
+                    else if (/(sad|tired|stress|bad|累|压力|难过|penat|sedih)/i.test(t)) {
+                        const sads = {
+                            en: [`Don't give up, ${name}. Take a deep breath and grab a coffee. You got this! 💪`],
+                            cn: [`别灰心 ${name}！去喝杯奶茶休息一下吧，你能行的！💪`],
+                            my: [`Jangan sedih boss ${name}. Rehat jap, pekena Teh Tarik. Awak boleh buat punya! 💪`]
+                        };
+                        r = sads[lang][Math.floor(Math.random() * sads[lang].length)];
+                    }
+                    else if (/(quote|motivation|鼓励|semangat|motivate)/i.test(t)) {
+                        const quotes = {
+                            en: ["'Believe you can and you're halfway there.' - Theodore Roosevelt", "'The only way to do great work is to love what you do.' - Steve Jobs"],
+                            cn: ["'星光不问赶路人，时光不负有心人。' 继续加油！", "'与其仰望星空，不如去做那个发光的人。'"],
+                            my: ["'Usaha tangga kejayaan!' Teruskan perjuangan awak.", "'Genggam bara api biar sampai jadi arang.' Jangan putus asa!"]
+                        };
+                        r = quotes[lang][Math.floor(Math.random() * quotes[lang].length)];
+                    }
+                    else {
+                        const fallbacks = {
+                            en: [
+                                `Hmm, that's an interesting topic, ${name}! But my expertise is mostly about campus stuff. Want to check your Exam Results instead?`,
+                                `I'm still learning about that! While I process it, can I help you find your Class Schedule?`
+                            ],
+                            cn: [
+                                `这个问题有点深奥，${name}... 显然这超出了我的知识盲区。不过作为补偿，要不要我帮你查查期末成绩？`,
+                                `我还在学习这个领域的知识！在这期间，需要我帮您打开学生手册吗？`
+                            ],
+                            my: [
+                                `Soalan tu power sangat lah ${name}... Apa kata kita semak jadual kelas awak je?`,
+                                `Hmm saya tak pasti pasal tu. Tapi kalau nak cek yuran, saya memang pakar!`
+                            ]
+                        };
+                        r = fallbacks[lang][Math.floor(Math.random() * fallbacks[lang].length)];
+                    }
+
+                    AI.botType(r);
+                }, 600);
+            },
+            
+            botType: (text, cb) => {
+                const m = document.getElementById('chat-messages');
+                if(!m) return;
+                const id = 'msg-'+Date.now();
+                m.innerHTML += `<div class="message bot-message" id="${id}"></div>`;
+                m.scrollTop = m.scrollHeight;
+                let i=0;
+                function type() {
+                    if(i<text.length) { document.getElementById(id).innerHTML += text.charAt(i); i++; setTimeout(type, 15); } 
+                    else if(cb) cb();
+                }
+                type();
+            }
+        };
+
+        window.onload = () => {
+            const uiEl = document.getElementById('user-input');
+            if(uiEl) {
+                uiEl.addEventListener('keypress', e => { if(e.key==='Enter') AI.handle(); });
+            }
+            Auth.init();
+        };
+        
+        window.onclick = function(e) { 
+            if(!e.target.closest('.profile-wrapper')) {
+                const pd = document.getElementById('profile-dropdown');
+                if(pd) pd.classList.remove('show'); 
+            }
+        }
+    </script>
+</body>
+</html>
